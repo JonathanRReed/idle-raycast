@@ -41,7 +41,6 @@ export function PrestigeView({ gameState, onPurchasePrestigeUpgrade, onPrestige 
     return calculatePrestigePoints(gameState.prestige.totalEarned || 0, PRESTIGE_PP_DIVISOR);
   }, [gameState.prestige.totalEarned]);
 
-  // Get all upgrades and split into unlocked/locked per category
   const { unlockedByCategory, lockedByCategory } = useMemo(() => {
     const unlocked: { [key: string]: PrestigeUpgrade[] } = { production: [], efficiency: [], special: [] };
     const locked: { [key: string]: PrestigeUpgrade[] } = { production: [], efficiency: [], special: [] };
@@ -77,7 +76,6 @@ export function PrestigeView({ gameState, onPurchasePrestigeUpgrade, onPrestige 
     return { unlockedByCategory: unlocked, lockedByCategory: locked };
   }, [localPrestigeLevel, selectedCategory, searchText, localUpgrades]);
 
-  // Check if there are any upgrades in the selected category
   const hasAnyUnlocked = useMemo(() => {
     return Object.values(unlockedByCategory).some((upgrades) => upgrades.length > 0);
   }, [unlockedByCategory]);
@@ -85,7 +83,6 @@ export function PrestigeView({ gameState, onPurchasePrestigeUpgrade, onPrestige 
     return Object.values(lockedByCategory).some((upgrades) => upgrades.length > 0);
   }, [lockedByCategory]);
 
-  // Handle purchase of a prestige upgrade
   const handlePurchase = (upgrade: PrestigeUpgrade) => {
     const currentLevel = localUpgrades[upgrade.id] || 0;
     if (currentLevel >= upgrade.maxLevel) return;
@@ -130,7 +127,6 @@ export function PrestigeView({ gameState, onPurchasePrestigeUpgrade, onPrestige 
     setLocalPrestigeLevel((l) => l + 1);
   };
 
-  // Get category icon
   const getCategoryIcon = (category: string) => {
     switch (category) {
       case "production":
@@ -144,7 +140,6 @@ export function PrestigeView({ gameState, onPurchasePrestigeUpgrade, onPrestige 
     }
   };
 
-  // Get category title
   const getCategoryTitle = (category: string) => {
     return category.charAt(0).toUpperCase() + category.slice(1) + " Upgrades";
   };

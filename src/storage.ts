@@ -24,7 +24,6 @@ export async function loadGameState(): Promise<GameState> {
     const savedState = JSON.parse(json) as Partial<GameState>;
     const now = Date.now();
 
-    // Ensure prestige upgrades object exists
     const prestige = {
       ...INITIAL_STATE.prestige,
       ...(savedState.prestige || {}),
@@ -34,13 +33,11 @@ export async function loadGameState(): Promise<GameState> {
       },
     };
 
-    // Ensure settings object exists
     const settings = {
       ...INITIAL_STATE.settings,
       ...(savedState.settings || {}),
     };
 
-    // Ensure achievements map exists
     const achievements = {
       ...(INITIAL_STATE.achievements || {}),
       ...((savedState as Partial<GameState>).achievements || {}),

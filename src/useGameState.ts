@@ -41,7 +41,6 @@ export function useGameState(): UseGameStateReturn {
   const luckyTriggersRef = useRef<number>(0);
   const insufficientAttemptsRef = useRef<number>(0);
 
-  // Toggle lucky toasts visibility
   const toggleLuckyToasts = useCallback(() => {
     setGameState((prev) => {
       const newState: GameState = {
@@ -56,7 +55,6 @@ export function useGameState(): UseGameStateReturn {
     });
   }, []);
 
-  // Helper to compute current cost reduction factor
   const getCostReductionFactor = useCallback((state: GameState): number => {
     const frugalLevel = state.prestige.upgrades["frugalShopper"] || 0;
     let factor = Math.max(0.01, 1 - 0.02 * frugalLevel);
@@ -73,15 +71,12 @@ export function useGameState(): UseGameStateReturn {
     return factor;
   }, []);
 
-  // Calculate derived game state values
   const calculateDerivedState = useCallback((state: GameState) => {
-    // Base click value starts at 1.0
     let clickValue = 1.0;
     let idleRate = 0;
     let efficiencyMultiplier = 1;
     let autoClickLevel = 0;
 
-    // Process each upgrade individually
     Object.entries(state.upgrades).forEach(([upgradeId, level]) => {
       const upgrade = UPGRADES[upgradeId as keyof typeof UPGRADES];
       if (!upgrade) return;
@@ -89,7 +84,6 @@ export function useGameState(): UseGameStateReturn {
       const milestoneBonus = state.milestoneBonuses[upgradeId] || 1;
       const effect = calculateUpgradeEffect(upgrade, level, milestoneBonus);
 
-      // Apply effect based on upgrade category
       switch (upgrade.category) {
         case "active":
           clickValue += effect;
@@ -107,7 +101,6 @@ export function useGameState(): UseGameStateReturn {
             }
             break;
           }
-          // Special-case powerful global multiplier
           if (upgrade.id === "aiOptimizer") {
             // Treat effect as a direct multiplier (e.g., ×2 all outputs)
             efficiencyMultiplier *= Math.max(1, effect);
@@ -120,20 +113,17 @@ export function useGameState(): UseGameStateReturn {
       }
     });
 
-    // Apply prestige upgrade effects
     let prestigeMultiplier = 1;
     let prestigeClickBonus = 0;
     let prestigeIdleBonus = 0;
     let idleSpeedMultiplier = 1; // from Faster Tick
 
-    // Apply effects from prestige upgrades
     Object.entries(state.prestige.upgrades).forEach(([upgradeId, level]) => {
       const upgrade = PRESTIGE_UPGRADES[upgradeId];
       if (!upgrade || level <= 0) return;
 
       const effect = calculatePrestigeUpgradeEffect(upgrade, level);
 
-      // Apply different effects based on the upgrade
       if (upgradeId === "empoweredLegacy") {
         prestigeMultiplier *= effect;
       } else if (upgradeId === "clickApprentice") {
@@ -150,11 +140,9 @@ export function useGameState(): UseGameStateReturn {
     // Apply prestige level bonus (10% per level)
     const prestigeLevelBonus = 1 + state.prestige.level * 0.1;
 
-    // Calculate final click value with all multipliers, ensuring it's at least 1.0
     let finalClickValue =
       (clickValue + prestigeClickBonus) * (efficiencyMultiplier * prestigeMultiplier * prestigeLevelBonus);
 
-    // Ensure click value is at least 1.0
     finalClickValue = Math.max(1.0, finalClickValue);
 
     // Auto-clicker adds clicks per second equal to level * clickValue
@@ -176,7 +164,6 @@ export function useGameState(): UseGameStateReturn {
     };
   }, []);
 
-  // Purchase single level
   const purchaseUpgrade = useCallback(
     (upgradeId: string, options?: { silent?: boolean }) => {
       const def = UPGRADES[upgradeId as keyof typeof UPGRADES];
@@ -213,7 +200,7 @@ export function useGameState(): UseGameStateReturn {
         const factorPrev = getCostReductionFactor(prev);
         const base = calculateUpgradeCost(def, prev.upgrades[upgradeId] || 0);
         const price = Math.ceil(base * factorPrev);
-        if (prev.currency < price) return prev; // double-check affordability
+        if (prev.currency < price) return prev;
 
         const nextLevel = (prev.upgrades[upgradeId] || 0) + 1;
         const nextUpgrades = { ...prev.upgrades, [upgradeId]: nextLevel };
@@ -227,7 +214,6 @@ export function useGameState(): UseGameStateReturn {
           milestoneBonuses: nextMilestones,
         };
 
-        // Unlock Optimizer Online when AI Optimizer reaches level 20
         if (upgradeId === "aiOptimizer" && nextLevel >= 20) {
           const achievements = { ...(newState.achievements || {}) } as NonNullable<GameState["achievements"]>;
           if (!achievements["optimizerOnline"]) {
@@ -241,7 +227,6 @@ export function useGameState(): UseGameStateReturn {
           newState.achievements = achievements;
         }
 
-        // Unlock Cost Engineer for ≥25% total reduction
         const totalReduction = 1 - getCostReductionFactor(newState);
         if (totalReduction >= 0.25) {
           const achievements = { ...(newState.achievements || {}) } as NonNullable<GameState["achievements"]>;
@@ -257,13 +242,11 @@ export function useGameState(): UseGameStateReturn {
         }
 
         const derivedNext = calculateDerivedState(newState);
-        // Additional achievement checks that depend on derived values
         {
           const achievements = {
             ...(derivedNext.achievements || {}),
           } as NonNullable<GameState["achievements"]>;
 
-          // Shortcut Savant: Shortcut Maestro L10
           if (upgradeId === "shortcutMaestro" && nextLevel >= 10 && !achievements["shortcutSavant"]) {
             achievements["shortcutSavant"] = { unlocked: true, unlockedAt: Date.now() };
             showToast({
@@ -273,7 +256,6 @@ export function useGameState(): UseGameStateReturn {
             });
           }
 
-          // Daemon Wrangler: Background Daemon L5 OR idleRate >= 10
           if (
             ((upgradeId === "backgroundDaemon" && nextLevel >= 5) || derivedNext.idleRate >= 10) &&
             !achievements["daemonWrangler"]
@@ -286,7 +268,6 @@ export function useGameState(): UseGameStateReturn {
             });
           }
 
-          // Cron Commandant: Cron Job Army L10 OR idleRate >= 100
           if (
             ((upgradeId === "cronJobArmy" && nextLevel >= 10) || derivedNext.idleRate >= 100) &&
             !achievements["cronCommandant"]
@@ -299,7 +280,6 @@ export function useGameState(): UseGameStateReturn {
             });
           }
 
-          // Category milestone checks (L25 milestone presence per tree)
           const has25 = { active: false, idle: false, efficiency: false } as Record<
             "active" | "idle" | "efficiency",
             boolean
@@ -309,7 +289,6 @@ export function useGameState(): UseGameStateReturn {
             if (u && lvl >= 25) has25[u.category] = true;
           });
           const categoriesReached = Number(has25.active) + Number(has25.idle) + Number(has25.efficiency);
-          // Compute total levels per category for synergyOnline
           const totals = { active: 0, idle: 0, efficiency: 0 } as Record<"active" | "idle" | "efficiency", number>;
           Object.entries(derivedNext.upgrades || {}).forEach(([id, lvl]) => {
             const u = UPGRADES[id as keyof typeof UPGRADES];
@@ -355,7 +334,6 @@ export function useGameState(): UseGameStateReturn {
     [gameState, getCostReductionFactor, calculateDerivedState],
   );
 
-  // Load saved game state on mount
   useEffect(() => {
     async function load() {
       try {
@@ -363,7 +341,6 @@ export function useGameState(): UseGameStateReturn {
         const now = Date.now();
         const timeDiff = (now - (savedState.lastUpdate || now)) / 1000; // in seconds
 
-        // Calculate offline progress
         if (timeDiff > 0) {
           const derivedState = calculateDerivedState(savedState);
           const offlineEarnings = derivedState.idleRate * timeDiff * 0.5; // 50% of idle rate while offline
@@ -372,7 +349,6 @@ export function useGameState(): UseGameStateReturn {
           savedState.prestige.totalEarned += offlineEarnings;
           savedState.prestige.lifetimeEarned += offlineEarnings;
 
-          // Achievements for offline gains
           if (offlineEarnings > 0) {
             savedState.achievements = savedState.achievements || {};
             // AFK IRL: return after >=12h and claim offline progress
@@ -384,7 +360,6 @@ export function useGameState(): UseGameStateReturn {
                 message: ACHIEVEMENTS["afkIrl"].name,
               });
             }
-            // Time Bender: claim offline gains when Faster Tick is active
             const fasterTickLevel = savedState.prestige.upgrades["fasterTick"] || 0;
             if (fasterTickLevel > 0 && !savedState.achievements["timeBender"]) {
               savedState.achievements["timeBender"] = { unlocked: true, unlockedAt: Date.now() };
@@ -409,10 +384,6 @@ export function useGameState(): UseGameStateReturn {
 
     load();
   }, [calculateDerivedState]);
-
-  // (helpers defined above)
-
-  // Game loop for idle generation
 
   useEffect(() => {
     if (isLoading) return;
@@ -470,7 +441,6 @@ export function useGameState(): UseGameStateReturn {
     };
   }, []);
 
-  // Handle click action
   const click = useCallback(
     (comboMultiplier: number = 1) => {
       const now = Date.now();
@@ -479,7 +449,6 @@ export function useGameState(): UseGameStateReturn {
         const derived = calculateDerivedState(prev);
         let pointsEarned = derived.clickValue;
 
-        // Golden Command event gated by luckyCommands upgrade
         const luckyLevel = prev.upgrades["luckyCommands"] || 0;
         if (luckyLevel > 0) {
           // Base 1% at level 1, +0.01% per additional level
@@ -494,7 +463,6 @@ export function useGameState(): UseGameStateReturn {
                 message: `Lucky! x${(10 * luckyMs).toFixed(0)} Click (${pointsEarned.toFixed(2)})`,
               });
             }
-            // Achievement counter for Golden Hour
             luckyTriggersRef.current += 1;
           }
         }
@@ -503,7 +471,6 @@ export function useGameState(): UseGameStateReturn {
         const appliedCombo = Math.min(3, Math.max(1, comboMultiplier));
         pointsEarned *= appliedCombo;
 
-        // Create new state object
         const newState: GameState = {
           ...prev,
           currency: prev.currency + pointsEarned,
@@ -521,7 +488,6 @@ export function useGameState(): UseGameStateReturn {
           clickTimesRef.current.shift();
         }
 
-        // Achievement checks (centralized names)
         const achievements = { ...(prev.achievements || {}) } as NonNullable<GameState["achievements"]>;
         const maybeUnlock = (id: keyof typeof ACHIEVEMENTS) => {
           if (!achievements[id]) {
@@ -530,7 +496,6 @@ export function useGameState(): UseGameStateReturn {
           }
         };
 
-        // Lifetime milestones
         const lifetime = newState.prestige.lifetimeEarned;
         if (lifetime >= 1_000) maybeUnlock("helloRaycast");
         if (lifetime >= 1_000_000) maybeUnlock("killionaire");
@@ -538,7 +503,6 @@ export function useGameState(): UseGameStateReturn {
         if (clickTimesRef.current.length >= 180) maybeUnlock("holdTheClicker");
         // Golden Hour: 5 lucky events in one run
         if (luckyTriggersRef.current >= 5) maybeUnlock("goldenHour");
-        // Who Needs Idle
         if (lifetime >= 250_000 && derived.idleRate <= 1) maybeUnlock("whoNeedsIdle");
 
         newState.achievements = achievements;
@@ -554,7 +518,6 @@ export function useGameState(): UseGameStateReturn {
     [calculateDerivedState],
   );
 
-  // Purchase as many levels as possible (greedy)
   const purchaseUpgradeMax = useCallback(
     (upgradeId: string) => {
       const def = UPGRADES[upgradeId as keyof typeof UPGRADES];
@@ -586,7 +549,6 @@ export function useGameState(): UseGameStateReturn {
           milestoneBonuses: nextMilestones,
         };
 
-        // Achievements for bulk/max purchases
         const achievements = { ...(newState.achievements || {}) } as NonNullable<GameState["achievements"]>;
         const bulkUnlocked = Boolean(
           newState.settings?.bulkBuyEnabled || (newState.prestige?.upgrades?.["bulkBuyerPro"] || 0) > 0,
@@ -609,14 +571,12 @@ export function useGameState(): UseGameStateReturn {
         }
         newState.achievements = achievements;
 
-        // Recalculate derived and apply additional achievement checks
         let derived = calculateDerivedState(newState);
 
         const achvNext = {
           ...(derived.achievements || {}),
         } as NonNullable<GameState["achievements"]>;
 
-        // Shortcut Savant: Shortcut Maestro L10
         const smLevel = (nextUpgrades["shortcutMaestro"] || 0) as number;
         if (smLevel >= 10 && !achvNext["shortcutSavant"]) {
           achvNext["shortcutSavant"] = { unlocked: true, unlockedAt: Date.now() };
@@ -627,7 +587,6 @@ export function useGameState(): UseGameStateReturn {
           });
         }
 
-        // Daemon Wrangler and Cron Commandant via idle thresholds
         if (derived.idleRate >= 10 && !achvNext["daemonWrangler"]) {
           achvNext["daemonWrangler"] = { unlocked: true, unlockedAt: Date.now() };
           showToast({
@@ -645,7 +604,6 @@ export function useGameState(): UseGameStateReturn {
           });
         }
 
-        // Category milestone checks (L25 milestone presence per tree)
         const has25 = { active: false, idle: false, efficiency: false } as Record<
           "active" | "idle" | "efficiency",
           boolean
@@ -696,7 +654,6 @@ export function useGameState(): UseGameStateReturn {
     [getCostReductionFactor, calculateDerivedState],
   );
 
-  // Handle prestige action
   const prestige = useCallback(() => {
     setGameState((prev) => {
       const gained = calculatePrestigePoints(prev.prestige.totalEarned || 0, PRESTIGE_PP_DIVISOR);
@@ -705,13 +662,10 @@ export function useGameState(): UseGameStateReturn {
         return prev;
       }
 
-      // Base reset
       let nextCurrency = 0;
-      // Apply Quick Start bonus
       const quickStart = prev.prestige.upgrades["quickStart"] || 0;
       nextCurrency += 50 * quickStart;
 
-      // Apply Second Wind starting levels
       const secondWind = prev.prestige.upgrades["secondWind"] || 0;
       const nextUpgrades: GameState["upgrades"] = {};
       if (secondWind > 0) {
@@ -719,7 +673,6 @@ export function useGameState(): UseGameStateReturn {
           nextUpgrades[id] = secondWind;
         });
       }
-      // Recompute milestone bonuses for starting levels
       const nextMilestones: GameState["milestoneBonuses"] = {};
       Object.entries(nextUpgrades).forEach(([id, lvl]) => {
         const def = UPGRADES[id as keyof typeof UPGRADES];
@@ -765,7 +718,6 @@ export function useGameState(): UseGameStateReturn {
     });
   }, [calculateDerivedState]);
 
-  // Reset game to initial state
   const reset = async () => {
     try {
       await resetGameState();
@@ -797,7 +749,6 @@ export function useGameState(): UseGameStateReturn {
       setGameState((prev) => {
         const currentLevelPrev = prev.prestige.upgrades[upgradeId] || 0;
 
-        // Already maxed
         if (currentLevelPrev >= upgrade.maxLevel) {
           showToast({
             style: Toast.Style.Failure,
@@ -809,7 +760,6 @@ export function useGameState(): UseGameStateReturn {
 
         const costPrev = calculatePrestigeUpgradeCost(upgrade, currentLevelPrev);
 
-        // Affordability check against CURRENT state inside updater
         if (prev.prestige.prestigePoints < costPrev) {
           showToast({
             style: Toast.Style.Failure,
@@ -819,7 +769,6 @@ export function useGameState(): UseGameStateReturn {
           return prev;
         }
 
-        // Perform purchase
         const newPrestigeUpgrades = { ...prev.prestige.upgrades, [upgradeId]: currentLevelPrev + 1 };
         const newState: GameState = {
           ...prev,
@@ -830,7 +779,6 @@ export function useGameState(): UseGameStateReturn {
           },
         };
 
-        // Apply special effects based on the upgrade
         if (upgradeId === "bulkBuyerPro") {
           newState.settings = { ...newState.settings, bulkBuyEnabled: true };
         } else if (upgradeId === "fasterTick") {
@@ -856,7 +804,6 @@ export function useGameState(): UseGameStateReturn {
     [calculateDerivedState],
   );
 
-  // Return the game state and actions
   return {
     gameState,
     click,

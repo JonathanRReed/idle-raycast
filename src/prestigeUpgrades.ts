@@ -1,5 +1,3 @@
-// No imports needed
-
 export interface PrestigeUpgrade {
   id: string;
   name: string;
@@ -16,7 +14,6 @@ export interface PrestigeUpgrade {
 }
 
 export const PRESTIGE_UPGRADES: { [key: string]: PrestigeUpgrade } = {
-  // Basic production boosts
   empoweredLegacy: {
     id: "empoweredLegacy",
     name: "Empowered Legacy",
@@ -95,7 +92,6 @@ export const PRESTIGE_UPGRADES: { [key: string]: PrestigeUpgrade } = {
     category: "special",
     effectDisplay: "none",
   },
-  // Mid-tier upgrades
   bulkBuyerPro: {
     id: "bulkBuyerPro",
     name: "Bulk Buyer Pro",
@@ -122,7 +118,6 @@ export const PRESTIGE_UPGRADES: { [key: string]: PrestigeUpgrade } = {
     category: "special",
     effectDisplay: "none",
   },
-  // High-tier upgrades
   infinityEngine: {
     id: "infinityEngine",
     name: "Infinity Engine",
@@ -136,7 +131,6 @@ export const PRESTIGE_UPGRADES: { [key: string]: PrestigeUpgrade } = {
     category: "production",
     effectDisplay: "multiplicative",
   },
-  // Capstone upgrade
   ultimateAscension: {
     id: "ultimateAscension",
     name: "Ultimate Ascension",
@@ -152,7 +146,6 @@ export const PRESTIGE_UPGRADES: { [key: string]: PrestigeUpgrade } = {
   },
 };
 
-// Helper function to get prestige upgrades by category
 export function getPrestigeUpgradesByCategory(category: PrestigeUpgrade["category"]): PrestigeUpgrade[] {
   return Object.values(PRESTIGE_UPGRADES).filter((upgrade) => upgrade.category === category);
 }
@@ -166,13 +159,11 @@ export function getAvailablePrestigeUpgrades(_prestigeLevel: number): PrestigeUp
   return Object.values(PRESTIGE_UPGRADES);
 }
 
-// Helper function to calculate prestige upgrade cost
 export function calculatePrestigeUpgradeCost(upgrade: PrestigeUpgrade, level: number): number {
   const m = !isFinite(upgrade.costMultiplier) || upgrade.costMultiplier <= 0 ? 1 : upgrade.costMultiplier;
   return Math.ceil(upgrade.cost * Math.pow(m, level));
 }
 
-// Helper function to calculate prestige upgrade effect
 export function calculatePrestigeUpgradeEffect(upgrade: PrestigeUpgrade, level: number): number {
   return upgrade.effect(level);
 }

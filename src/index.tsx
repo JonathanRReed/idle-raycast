@@ -8,7 +8,6 @@ import { ACHIEVEMENTS, type AchievementId, achievementWhy } from "./achievements
 import { formatNumber, calculatePrestigePoints } from "./utils";
 import { PRESTIGE_PP_DIVISOR } from "./constants";
 
-// --- Main Clicker Game View ---
 export default function Command() {
   const { push } = useNavigation();
   const {
@@ -30,20 +29,16 @@ export default function Command() {
   const [comboMultiplier, setComboMultiplier] = useState(1);
   const comboTimeout = useRef<NodeJS.Timeout | null>(null);
 
-  // Handle click with combo logic
   const handleClick = useCallback(() => {
     // Compute next combo and multiplier first so it applies to this click
     const next = comboCountRef.current + 1;
     const newMultiplier = Math.min(3, 1 + Math.floor(next / 10));
 
-    // Apply the click with the current multiplier
     click(newMultiplier);
 
-    // Update combo state
     comboCountRef.current = next;
     setComboMultiplier(newMultiplier);
 
-    // Reset combo after delay
     if (comboTimeout.current) clearTimeout(comboTimeout.current);
     comboTimeout.current = setTimeout(() => {
       comboCountRef.current = 0;
@@ -51,7 +46,6 @@ export default function Command() {
     }, 3000);
   }, [click]);
 
-  // Handle upgrade purchase
   const handleUpgrade = useCallback(
     (id: string) => {
       const upgrade = UPGRADES[id as keyof typeof UPGRADES];
@@ -70,7 +64,6 @@ export default function Command() {
     [purchaseUpgrade, gameState.upgrades],
   );
 
-  // Handle buy max
   const handleUpgradeMax = useCallback(
     (id: string) => {
       const upgrade = UPGRADES[id as keyof typeof UPGRADES];
@@ -89,7 +82,6 @@ export default function Command() {
     [purchaseUpgradeMax],
   );
 
-  // Handle prestige upgrade purchase
   const handlePrestigeUpgrade = useCallback(
     (id: string) => {
       return purchasePrestigeUpgrade(id);
@@ -97,9 +89,7 @@ export default function Command() {
     [purchasePrestigeUpgrade],
   );
 
-  // Handle showing stats
   const handleShowStats = useCallback(() => {
-    // --- Base Stats ---
     const stats = [
       { title: "Current Points", value: formatNumber(gameState.currency), icon: Icon.Coins },
       { title: "Total Points Earned", value: formatNumber(gameState.prestige.totalEarned), icon: Icon.Coin },
@@ -110,7 +100,6 @@ export default function Command() {
       { title: "Multiplier", value: `x${(1 + gameState.prestige.level * 0.1).toFixed(2)}`, icon: Icon.ArrowUpCircle },
     ];
 
-    // Lucky + Frugal
     const luckyLevel = gameState.upgrades["luckyCommands"] || 0;
     const luckyChance = luckyLevel > 0 ? 0.01 + Math.max(0, luckyLevel - 1) * 0.0001 : 0;
     const frugalLevel = gameState.prestige.upgrades["frugalShopper"] || 0;
@@ -119,7 +108,6 @@ export default function Command() {
     stats.push({ title: "Lucky Chance", value: `${(luckyChance * 100).toFixed(2)}%`, icon: Icon.Stars });
     stats.push({ title: "Frugal Discount", value: `${frugalDiscountPct.toFixed(2)}% off`, icon: Icon.Tag });
 
-    // Category level rollups
     Object.entries(UPGRADE_CATEGORIES).forEach(([categoryKey, category]) => {
       const ids = Object.values(UPGRADES)
         .filter((u) => u.category === (categoryKey as keyof typeof UPGRADE_CATEGORIES))
@@ -132,7 +120,6 @@ export default function Command() {
       });
     });
 
-    // --- Achievements (unlocked only) ---
     const unlockedAchievements = Object.entries(gameState.achievements || {})
       .filter(([, v]) => v?.unlocked)
       .map(([id, v]) => {
@@ -147,7 +134,6 @@ export default function Command() {
       .sort((a, b) => b.unlockedAt - a.unlockedAt);
     const totalAchievements = Object.keys(ACHIEVEMENTS).length;
 
-    // --- Milestones ---
     type MilestoneInfo = {
       upgradeId: string;
       title: string;
@@ -241,7 +227,6 @@ export default function Command() {
     );
   }, [push, gameState]);
 
-  // Handle showing prestige upgrades
   const handleShowPrestigeUpgrades = useCallback(() => {
     push(
       <PrestigeView
@@ -265,7 +250,6 @@ export default function Command() {
     );
   }, [gameState, handlePrestigeUpgrade, push, prestige]);
 
-  // Handle prestige
   const handlePrestige = useCallback(async () => {
     if (
       await confirmAlert({

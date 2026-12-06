@@ -116,7 +116,7 @@ export function useGameState(): UseGameStateReturn {
     let prestigeMultiplier = 1;
     let prestigeClickBonus = 0;
     let prestigeIdleBonus = 0;
-    let idleSpeedMultiplier = 1;
+    let idleSpeedMultiplier = 1; // from Faster Tick
 
     Object.entries(state.prestige.upgrades).forEach(([upgradeId, level]) => {
       const upgrade = PRESTIGE_UPGRADES[upgradeId];
@@ -455,7 +455,7 @@ export function useGameState(): UseGameStateReturn {
           const chance = 0.01 + Math.max(0, luckyLevel - 1) * 0.0001;
           if (Math.random() < chance) {
             const luckyMs = prev.milestoneBonuses["luckyCommands"] || 1;
-            pointsEarned *= 10 * luckyMs;
+            pointsEarned *= 10 * luckyMs; // milestone boosts magnitude
             if (prev.settings?.luckyToastsEnabled) {
               showToast({
                 style: Toast.Style.Success,

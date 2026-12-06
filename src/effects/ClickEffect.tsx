@@ -9,7 +9,6 @@ export function useClickEffect() {
     setLastClickValue(value);
     setLastCombo(combo);
 
-    // Show toast notification for the click
     showToast({
       style: Toast.Style.Success,
       title: `+${value.toFixed(1)} points`,

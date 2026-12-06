@@ -69,7 +69,6 @@ export const INITIAL_STATE: GameState = {
 };
 
 export const UPGRADES: { [key: string]: UpgradeDefinition } = {
-  // Active Upgrades (Clicking)
   homeRowNovice: {
     id: "homeRowNovice",
     name: "Home Row Novice",
@@ -136,7 +135,6 @@ export const UPGRADES: { [key: string]: UpgradeDefinition } = {
     icon: "⚡️",
   },
 
-  // Idle Upgrades (Automation)
   basicScript: {
     id: "basicScript",
     name: "Basic Script",
@@ -203,7 +201,6 @@ export const UPGRADES: { [key: string]: UpgradeDefinition } = {
     icon: "☁️",
   },
 
-  // Efficiency Upgrades (Global Multipliers)
   optimizeStartup: {
     id: "optimizeStartup",
     name: "Optimize Startup",
@@ -294,22 +291,18 @@ export const UPGRADE_CATEGORIES: { [key in UpgradeCategory]: { name: string; des
   },
 };
 
-// Helper function to get all upgrades for a category
 export function getUpgradesByCategory(category: UpgradeCategory): UpgradeDefinition[] {
   return Object.values(UPGRADES).filter((upgrade) => upgrade.category === category);
 }
 
-// Helper function to calculate upgrade cost
 export function calculateUpgradeCost(upgrade: UpgradeDefinition, level: number): number {
   return Math.ceil(upgrade.baseCost * Math.pow(upgrade.costMultiplier, level));
 }
 
-// Helper function to calculate upgrade effect
 export function calculateUpgradeEffect(upgrade: UpgradeDefinition, level: number, milestoneBonus: number = 1): number {
   return upgrade.baseEffect * upgrade.effectMultiplier(level) * milestoneBonus;
 }
 
-// Helper function to check for milestone levels
 export function getMilestoneBonus(upgrade: UpgradeDefinition, level: number): number {
   // Use the HIGHEST milestone the current level qualifies for
   let idx = -1;

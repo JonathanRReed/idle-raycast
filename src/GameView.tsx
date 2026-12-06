@@ -70,7 +70,6 @@ export function GameView({
   isLoading,
   onToggleLuckyToasts,
 }: GameViewProps) {
-  // Ensure we have a valid game state
   const safeGameState = useMemo(
     () => ({
       ...defaultGameState,
@@ -91,14 +90,12 @@ export function GameView({
   const [activeCategory, setActiveCategory] = useState<keyof typeof UPGRADE_CATEGORIES>("active");
   const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Use the new click effect hook
   const { triggerClickEffect } = useClickEffect();
 
   // We'll use direct filtering in the render method instead of memoizing filteredUpgrades
 
   // Removed HTML overlays in favor of Raycast-native UI only
 
-  // Handle click effects
   const handleClick = () => {
     if (isClicking) return;
 
@@ -107,16 +104,12 @@ export function GameView({
       clearTimeout(clickTimeoutRef.current);
     }
 
-    // Calculate points with multiplier
     const pointsEarned = safeGameState.clickValue * comboMultiplier;
 
-    // Trigger the click effect with the points and combo
     triggerClickEffect(pointsEarned, comboMultiplier);
 
-    // Trigger the click action
     onEarn();
 
-    // Reset clicking state after a short delay
     clickTimeoutRef.current = setTimeout(() => {
       setIsClicking(false);
     }, 100);
@@ -126,7 +119,6 @@ export function GameView({
 
   // Removed unused utility functions
 
-  // Cleanup timeout on unmount
   useEffect(() => {
     return () => {
       if (clickTimeoutRef.current) {
@@ -295,7 +287,6 @@ export function GameView({
                 const frugalLevel = safeGameState.prestige.upgrades["frugalShopper"] || 0;
                 let reduction = 1;
                 if (frugalLevel > 0) reduction = Math.max(0.01, 1 - 0.02 * frugalLevel);
-                // Apply Raycast Pro Mode discount
                 const rpLevel = safeGameState.upgrades["raycastProMode"] || 0;
                 if (rpLevel > 0) {
                   const rpEffect = calculateUpgradeEffect(
@@ -328,7 +319,6 @@ export function GameView({
                       icon: canAfford ? Icon.Coins : Icon.XmarkCircle,
                     },
                     (() => {
-                      // More accurate effect display per upgrade
                       if (upgrade.category === "efficiency") {
                         if (upgrade.id === "raycastProMode") {
                           return { text: `Cost -${(effect * 100).toFixed(1)}%`, icon: Icon.Tag } as const;
@@ -352,9 +342,7 @@ export function GameView({
                         icon: Icon.Gauge,
                       } as const;
                     })(),
-                    // Keyboard hint for Buy
                     ...(!isMaxed ? ([{ text: "⌘B", icon: Icon.Keyboard, tooltip: "Buy" }] as const) : ([] as const)),
-                    // Optional Buy Max preview
                     ...(hasBuyMax && estBuy > 0
                       ? ([{ text: `Buy Max → ${estBuy}`, icon: Icon.ArrowDownCircle }] as const)
                       : ([] as const)),
